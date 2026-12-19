@@ -127,7 +127,18 @@ install_core() {
   rm -f "$core_file" "$rest_file"
 }
 
+refresh_manifest() {
+  [ -f "$MANIFEST" ] || return 0
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  current=$(mktemp "$SHARED_DIR/.links.XXXXXX")
+  while IFS= read -r target; do
+    if points_at_shared "$target"; then printf '%s\n' "$target"; fi
+  done < "$MANIFEST" | awk '!seen[$0]++' > "$current"
+  mv "$current" "$MANIFEST"
+}
+
 link_tools() {
+  refresh_manifest
   link_targets | while IFS= read -r target; do
     [ -d "$(dirname -- "$target")" ] || continue
     if points_at_shared "$target"; then
@@ -197,6 +208,17 @@ show_status() {
     fi
   done
 }
+
+if [ "$COMMAND" != status ] && [ -f "$SHARED_FILE" ]; then
+  if ! awk -v begin="$BEGIN" -v end="$END" '
+    $0 == begin { if (opened || closed) exit 1; opened = 1 }
+    $0 == end { if (!opened || closed) exit 1; closed = 1 }
+    END { if (opened != closed) exit 1 }
+  ' "$SHARED_FILE"; then
+    say "invalid core markers in $SHARED_FILE; nothing changed" >&2
+    exit 1
+  fi
+fi
 
 case "$COMMAND" in
   install) install_core; link_tools ;;

@@ -122,4 +122,22 @@ check "piped into sh, it links the tools it finds" is_link_to_shared "$H/.codex/
 (cd "$WORK" && HOME="$H" XDG_CONFIG_HOME="$H/.config" "$TEST_SH" -s -- uninstall < "$REPO/install.sh" > "$H.log" 2>&1)
 check "piped uninstall leaves nothing behind" absent "$H/.agents"
 
+H=$(new_home removed)
+mkdir -p "$H/.codex" "$H/.config/opencode"
+installer "$H" install
+rm "$H/.codex/AGENTS.md"
+rmdir "$H/.codex"
+installer "$H" update --dry-run
+check "dry run preserves the manifest" test "$(count_of '/.codex/' "$H/.agents/.agents-core-links")" = 1
+installer "$H" update
+check "update drops removed tools" test "$(count_of '/.codex/' "$H/.agents/.agents-core-links")" = 0
+check "update keeps installed tools" test "$(count_of '/opencode/' "$H/.agents/.agents-core-links")" = 1
+printf '<!-- agents-core:begin -->\nPersonal text\n' > "$H/.agents/AGENTS.md"
+cp "$H/.agents/AGENTS.md" "$WORK/damaged"
+for action in update uninstall; do
+  if installer "$H" "$action"; then FAILED=1; fi
+  check "$action preserves text after an unmatched marker" same_text "$H/.agents/AGENTS.md" "$WORK/damaged"
+  check "$action preserves links after an unmatched marker" is_link_to_shared "$H/.config/opencode/AGENTS.md" "$H"
+done
+
 exit "$FAILED"

@@ -57,6 +57,10 @@ Put your preferences below the core in `~/.agents/AGENTS.md`. [examples/personal
 
 "Nuance tends to lead to slop" ([Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g)). Write each preference as one default with a closed list of exceptions. A preference that needs judgment to apply belongs in a lint rule, a hook, or a test, not in a sentence.
 
+Before adding a rule, name a decision it would change. Put a personal default below the core, a repository constraint next to the work it governs, and a repeatable invariant in a check. For example, a project can name its required integration test in its instructions and have CI fail if that test is skipped.
+
+Measure task success separately from cost. [A study of 124 pull requests](https://arxiv.org/abs/2601.20404) found lower median runtime with instruction files. [A study of repository context](https://arxiv.org/abs/2602.11988) found higher average inference cost without consistent success gains. Compare the same tasks with and without a candidate rule, then validate on fresh tasks before generalizing to other models or tools.
+
 ## Measured
 
 Bare Claude agents (Haiku, Sonnet, Opus) ran 19 trap tasks. On twelve, every text scored the same: the agents passed all 419 runs, even with no instructions. The other seven were run three times per model with each text, 63 runs per row:
