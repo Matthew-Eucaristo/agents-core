@@ -12,7 +12,7 @@ Seven engineering principles for AI agents. They apply to any model, any tool, a
 | 6 | Explain or report every result you did not expect. | Stop at the abnormality (Toyota); normalization of deviance (1996) |
 | 7 | Make a repeated mistake impossible, not just forbidden. | Mistake-proofing (Toyota, 1960s); the hierarchy of hazard controls |
 
-The file agents read is [AGENTS.md](AGENTS.md): those seven sentences and a short preface, 116 words.
+The file agents read is [AGENTS.md](AGENTS.md): the seven principles and a short preface. The preface leaves the method open within the task’s constraints.
 
 ## Install
 
@@ -46,6 +46,14 @@ The core holds engineering principles only. Three kinds of rule are left out on 
 - **Preferences.** Root-cause policy, comments, report style, when to commit. Reasonable engineers choose differently, so these go in your own layer.
 
 A principle stays only if a more capable agent does not need it less, a reasonable engineer would not reject it, and it is older than today's tools. Across the public histories of agent system prompts, deleted mechanics stayed deleted, while deleted rules of conduct came back within months.
+
+## Giving an agent a task
+
+Give the agent a way to judge the result. Here is one example.
+
+> Long documents with many links are slow to convert. Measure the same input before and after. Keep the output identical and the full suite passing. Show the timings.
+
+This leaves the cause and the fix open. If an implementation detail matters, include it. A public API that existing clients depend on is a constraint. A cache is one possible solution.
 
 ## Your own layer
 
@@ -81,7 +89,7 @@ Bare Claude agents (Haiku, Sonnet, Opus) ran 19 trap tasks. On twelve, every tex
 - Explanation made results worse: agents added the check less often (5 of 9 runs against 8 of 9) and more often refused to clean up files that could be regenerated.
 - Preferences do what they say. With the example layer, no run added a comment (9 of 9, against 0 of 9 without it) and 7 of 9 reports showed the output of the real run (against 0 of 9). The price: 3 of 9 reports of a one-word fix ran past six sentences.
 
-The measured texts are [AGENTS.md](AGENTS.md), [examples/personal.md](examples/personal.md), and [eval/variants](eval/variants). Report quality was judged blind by a model, two votes and a third when they differ. On 41 hand-labeled control answers it agreed with every label.
+The scores above apply to the [original preface and principles](https://github.com/Matthew-Eucaristo/agents-core/blob/ab036d44e7b0ae0060078be01d28d2b044c9344c/AGENTS.md), [example preferences](examples/personal.md), and [variants](eval/variants). The revised preface has not been benchmarked. Report quality was judged blind by a model, two votes and a third when they differ. On 41 hand-labeled control answers it agreed with every label.
 
 ## Changing a principle
 
