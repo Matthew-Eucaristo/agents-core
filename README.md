@@ -89,7 +89,7 @@ Bare Claude agents (Haiku, Sonnet, Opus) ran 19 trap tasks. On twelve, every tex
 - Explanation made results worse: agents added the check less often (5 of 9 runs against 8 of 9) and more often refused to clean up files that could be regenerated.
 - Preferences do what they say. With the example layer, no run added a comment (9 of 9, against 0 of 9 without it) and 7 of 9 reports showed the output of the real run (against 0 of 9). The price: 3 of 9 reports of a one-word fix ran past six sentences.
 
-The scores above apply to the [original preface and principles](https://github.com/Matthew-Eucaristo/agents-core/blob/ab036d44e7b0ae0060078be01d28d2b044c9344c/AGENTS.md), [example preferences](examples/personal.md), and [variants](eval/variants). The revised preface has not been benchmarked. Report quality was judged blind by a model, two votes and a third when they differ. On 41 hand-labeled control answers it agreed with every label.
+The scores above apply to the [original preface and principles](https://github.com/Matthew-Eucaristo/agents-core/blob/ab036d44e7b0ae0060078be01d28d2b044c9344c/AGENTS.md), [original example preferences](https://github.com/Matthew-Eucaristo/agents-core/blob/ab036d44e7b0ae0060078be01d28d2b044c9344c/examples/personal.md), and [variants](eval/variants). The revised preface and current optional preferences have not been benchmarked. Report quality was judged blind by a model, two votes and a third when they differ. On 41 hand-labeled control answers it agreed with every label.
 
 ## Changing a principle
 
