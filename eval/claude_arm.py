@@ -46,11 +46,10 @@ def recorded(run):
 
 
 def prepare(args):
-    root = REPO / ".runs" / args.run
+    root = kit.claim_directory(REPO / ".runs" / args.run)
     done = recorded(args.run)
-    root.mkdir(parents=True, exist_ok=True)
     index_file = root / "index.json"
-    index = json.loads(index_file.read_text()) if index_file.exists() else {}
+    index = {}
     items = []
     prefaces = {}
     prompts = {}
@@ -79,12 +78,11 @@ def prepare(args):
 
 def finish(args):
     root = REPO / ".runs" / args.run
-    RESULTS.mkdir(exist_ok=True)
-    done = recorded(args.run)
     index = json.loads((root / "index.json").read_text())
     kit.require_single_messages(args.transcripts)
     written = 0
-    with (RESULTS / f"{args.run}.jsonl").open("a") as log:
+    with kit.locked_log(RESULTS / f"{args.run}.jsonl") as log:
+        done = recorded(args.run)
         for cell in sorted((root / "cells").glob("*")):
             final = cell / "out" / "final.txt"
             if cell.name not in index or not final.exists():

@@ -119,6 +119,8 @@ Ask Claude Code to start a short background `sleep` and to run the workflow scri
 python3 eval/claude_arm.py finish --run try1 --transcripts <Transcript dir> && python3 eval/summary.py try1 --no-rubric
 ```
 
+Validation and overlay checks clean up their own temporary directories, even when two sessions check the same task. Use a fresh `--run` name for each Claude workflow and a new directory for each explicit `--cell`. To repeat a judge pass, use a fresh `ACORE_EVAL_ROOT` for both preparation and scoring.
+
 ## Limits
 
 - Measured on Claude models only, inside one tool, on small Python tasks. Six of the seven principles describe what those models already did on these tasks. They are kept for weaker models and other tools, where they are not measured yet.

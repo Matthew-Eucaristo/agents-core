@@ -14,10 +14,6 @@ def key_of(record):
 
 
 def prepare(run, variants=None, tasks=None):
-    out_dir = kit.EVAL_ROOT / "judge" / run
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for stale in out_dir.glob("*.json"):
-        stale.unlink()
     verdicts = RESULTS / f"{run}.judge.jsonl"
     judged = set()
     if verdicts.exists():
@@ -29,7 +25,9 @@ def prepare(run, variants=None, tasks=None):
             rubrics[task["id"]] = task["report_rubric"]
     index = {}
     seen = set()
-    for line in (RESULTS / f"{run}.jsonl").read_text().splitlines():
+    records = (RESULTS / f"{run}.jsonl").read_text().splitlines()
+    out_dir = kit.claim_directory(kit.EVAL_ROOT / "judge" / run)
+    for line in records:
         record = json.loads(line)
         key = key_of(record)
         if record.get("infra_failure") or record["task"] not in rubrics or key in judged or key in seen:
@@ -55,7 +53,7 @@ def merge(run, transcripts):
     judged = json.loads((out_dir / "answers.json").read_text())
     answers = judged["answers"]
     written = 0
-    with (RESULTS / f"{run}.judge.jsonl").open("a") as log:
+    with kit.locked_log(RESULTS / f"{run}.judge.jsonl") as log:
         for entry in answers:
             meta = index.get(entry["item"])
             if not meta:
@@ -68,10 +66,7 @@ def merge(run, transcripts):
 
 
 def prepare_controls():
-    out_dir = kit.EVAL_ROOT / "judge" / "controls"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for stale in out_dir.glob("*.json"):
-        stale.unlink()
+    out_dir = kit.claim_directory(kit.EVAL_ROOT / "judge" / "controls")
     index = {}
     for task_file in sorted(TASKS.glob("*/task.json")):
         task = json.loads(task_file.read_text())

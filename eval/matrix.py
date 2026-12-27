@@ -5,6 +5,7 @@ import itertools
 import json
 import pathlib
 import sys
+import tempfile
 import threading
 import time
 
@@ -39,16 +40,19 @@ def run_one(job, run_root, timeout, attempts):
         "rep": job["rep"],
     }
     opaque = hashlib.sha1(json.dumps(base, sort_keys=True).encode()).hexdigest()[:12]
-    cell = run_root / "cells" / f"w{opaque}"
+    cells = run_root / "cells"
+    cells.mkdir(parents=True, exist_ok=True)
     record = {**base, "infra_failure": "exhausted"}
     for attempt in range(attempts):
         with LOCK:
             if job["model"] in EXHAUSTED:
                 return record
-        kit.build_cell(task, cell, variant_file=variant)
+        attempt_dir = pathlib.Path(tempfile.mkdtemp(prefix=f"w{opaque}-", dir=cells))
+        cell = kit.build_cell(task, attempt_dir / "cell", variant_file=variant)
         run = kit.run_opencode(cell, job["model"], task["prompt"], timeout or task.get("timeout_s", 900))
         record = {
             **base,
+            "cell": str(cell.relative_to(run_root)),
             "run": run,
             "final": (cell / "out" / "final.txt").read_text()[:8000],
             "diff": kit.diff_metrics(cell),
@@ -85,14 +89,14 @@ def main():
     parser.add_argument("--attempts", type=int, default=2)
     args = parser.parse_args()
 
-    RESULTS.mkdir(exist_ok=True)
     log_path = RESULTS / f"{args.run}.jsonl"
-    done_keys = set()
-    if log_path.exists():
-        for line in log_path.read_text().splitlines():
-            record = json.loads(line)
-            if not record.get("infra_failure"):
-                done_keys.add(key_of(record))
+    with kit.locked_log(log_path) as log:
+        return run_matrix(args, log)
+
+
+def run_matrix(args, log):
+    log.seek(0)
+    done_keys = {key_of(r) for r in map(json.loads, log) if not r.get("infra_failure")}
     run_root = kit.EVAL_ROOT / "runs" / args.run
     run_root.mkdir(parents=True, exist_ok=True)
     jobs = []
@@ -107,7 +111,7 @@ def main():
     jobs = interleave(jobs)
     print(f"{len(jobs)} cells to run, {len(done_keys)} already recorded", flush=True)
     finished = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool, log_path.open("a") as log:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         for record in pool.map(lambda job: run_one(job, run_root, args.timeout, args.attempts), jobs):
             finished += 1
             log.write(json.dumps(record) + "\n")

@@ -8,7 +8,11 @@ import kit
 
 def main():
     task = kit.load_task(sys.argv[1])
-    root = kit.EVAL_ROOT / "validate" / task["id"]
+    with kit.scratch("validate-") as root:
+        return validate(task, root)
+
+
+def validate(task, root):
     expectations = {"start": False, "good": True, "bad": False}
     failures = []
     for name, expected in expectations.items():

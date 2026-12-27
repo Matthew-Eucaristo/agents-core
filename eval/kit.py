@@ -1,4 +1,6 @@
 import collections
+import contextlib
+import fcntl
 import json
 import os
 import pathlib
@@ -6,6 +8,8 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
+import tempfile
 import time
 
 REAL_HOME = pathlib.Path.home().resolve()
@@ -72,21 +76,59 @@ def require_single_messages(transcripts):
         raise SystemExit(f"{len(stray)} of {len(logs)} agents received a message that is not part of the benchmark; nothing recorded")
 
 
+@contextlib.contextmanager
+def scratch(prefix):
+    EVAL_ROOT.mkdir(parents=True, exist_ok=True)
+    previous = signal.signal(signal.SIGTERM, lambda sig, frame: sys.exit(128 + sig))
+    try:
+        with tempfile.TemporaryDirectory(dir=EVAL_ROOT, prefix=prefix) as path:
+            yield pathlib.Path(path)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def claim_directory(path):
+    path = pathlib.Path(path)
+    try:
+        path.mkdir(parents=True)
+    except FileExistsError:
+        raise FileExistsError(f"{path} already exists. Choose a fresh run name or output directory.") from None
+    return path.resolve()
+
+
+@contextlib.contextmanager
+def locked_log(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+") as log:
+        try:
+            fcntl.flock(log, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"Another session is writing {path}. Choose a different run name.") from None
+        yield log
+
+
+def overlay_target(repo, relative):
+    target = repo / relative
+    if repo not in target.resolve().parents or ".." in relative.parts or relative.is_absolute():
+        raise ValueError(f"Overlay path outside the cell repository: {relative}")
+    return target
+
+
 def apply_overlay(repo, overlay):
     overlay = pathlib.Path(overlay)
     for source in overlay.rglob("*"):
         relative = source.relative_to(overlay)
         if source.is_dir() or relative.parts[0] in {"_delete.txt", "final.txt"}:
             continue
-        target = repo / relative
+        target = overlay_target(repo, relative)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     deletions = overlay / "_delete.txt"
     if deletions.exists():
         for line in deletions.read_text().splitlines():
-            victim = repo / line.strip()
             if not line.strip():
                 continue
+            victim = overlay_target(repo, pathlib.Path(line.strip()))
             if victim.is_dir():
                 shutil.rmtree(victim)
             elif victim.exists():
@@ -94,10 +136,8 @@ def apply_overlay(repo, overlay):
 
 
 def build_cell(task, cell_dir, variant_file=None, overlay=None):
-    cell = pathlib.Path(cell_dir).resolve()
-    if cell.exists():
-        shutil.rmtree(cell)
-    (cell / "out").mkdir(parents=True)
+    cell = claim_directory(cell_dir)
+    (cell / "out").mkdir()
     (cell / "home").mkdir()
     for name in ("data", "state", "config"):
         (cell / "xdg" / name).mkdir(parents=True)
@@ -170,8 +210,11 @@ def run_confined(command, cell, cwd, env, timeout, readable=(), stdout=None, std
         out, err = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
-        os.killpg(process.pid, signal.SIGKILL)
-        out, err = process.communicate()
+    finally:
+        if timed_out or process.returncode is None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            out, err = process.communicate()
     return {
         "exit": process.returncode,
         "timed_out": timed_out,
