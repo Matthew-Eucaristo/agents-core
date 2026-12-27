@@ -26,7 +26,7 @@ This writes the principles to `~/.agents/AGENTS.md`, keeps your own text below t
 curl -fsSL https://raw.githubusercontent.com/Matthew-Eucaristo/agents-core/main/install.sh | sh -s -- uninstall
 ```
 
-One file serves every tool. When you move from one agent tool to another, run the installer again and the new tool reads the same principles and the same preferences.
+The same file can serve several tools. After switching tools, start a fresh session in a real project and check which instructions it loaded. A link on disk alone cannot tell you what reached the model.
 
 | Tool | What the installer does |
 |---|---|
@@ -49,11 +49,25 @@ A principle stays only if a more capable agent does not need it less, a reasonab
 
 ## Giving an agent a task
 
-Give the agent a way to judge the result. Here is one example.
+Five questions help when the goal leaves room for judgment. A short request is enough when the answers are already clear from context.
 
-> Long documents with many links are slow to convert. Measure the same input before and after. Keep the output identical and the full suite passing. Show the timings.
+| Foundation | Question |
+|---|---|
+| Purpose | Who benefits and what should change for them? |
+| Reality | What can we observe directly and what must stay true? |
+| Judgment | When two answers work, what makes one better? |
+| Authority | What can the agent decide and which commitments need approval? |
+| Feedback | What evidence would confirm the result or change our minds? |
 
-This leaves the cause and the fix open. If an implementation detail matters, include it. A public API that existing clients depend on is a constraint. A cache is one possible solution.
+For example, an engineer might ask for a faster converter.
+
+> Editors wait too long for documents with many links. Speed up conversion locally. Keep the output identical and the full suite passing. Show timings on the same input before and after. Leave the release to me.
+
+A designer might ask for a clearer invitation.
+
+> First-time visitors keep missing the signup deadline. Try two layouts using the approved copy. Show both at phone size and recommend the one that makes the date and next action easiest to find. Keep them as drafts.
+
+In both cases the agent can choose the method. A timing comparison measures speed directly. A design recommendation is a prediction until you see how visitors respond.
 
 ## Your own layer
 
@@ -63,7 +77,7 @@ Put your preferences below the core in `~/.agents/AGENTS.md`. [examples/personal
 { echo; curl -fsSL https://raw.githubusercontent.com/Matthew-Eucaristo/agents-core/main/examples/personal.md; } >> ~/.agents/AGENTS.md
 ```
 
-"Nuance tends to lead to slop" ([Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g)). Write each preference as one default with a closed list of exceptions. A preference that needs judgment to apply belongs in a lint rule, a hook, or a test, not in a sentence.
+"Nuance tends to lead to slop" ([Lauren Tan](https://www.youtube.com/watch?v=O_zcc6Xl12g)). Give each preference one clear default and name the exceptions that matter. When the decision requires judgment, say what a better result looks like and which tradeoffs matter.
 
 Before adding a rule, name a decision it would change. Put a personal default below the core, a repository constraint next to the work it governs, and a repeatable invariant in a check. For example, a project can name its required integration test in its instructions and have CI fail if that test is skipped.
 
